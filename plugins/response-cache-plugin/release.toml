@@ -3,7 +3,7 @@
 
 schema_version = 1
 name = "response-cache-plugin"
-version = "1.0.0"
+version = "1.0.0-rc.1"
 type = "native"
 
 [metadata]
@@ -41,7 +41,6 @@ cwd = "source"
 bundle = "bundle"
 manifest = "relay-plugin.toml"
 
-# The plugin needs the Relay 1.0 pricing operations, which are not in a
-# published release yet. The SDK lock and this test host use the same commit.
+# Test against the commit behind Relay 1.0.0-rc.1.
 [relay]
-sha = "0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+sha = "211de3ac25573d891466b61cedf25314ac5a7ccd"
