@@ -1501,7 +1501,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-adaptive"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "chrono",
  "log",
@@ -1525,7 +1525,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-codecs"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "log",
  "nemo-relay-types",
@@ -1537,7 +1537,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-diagnostics"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "arrayvec",
  "chrono",
@@ -1555,7 +1555,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-model-pricing"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "log",
  "nemo-relay-plugin",
@@ -1569,7 +1569,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-observability"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1608,7 +1608,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-plugin"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "futures",
  "nemo-relay-plugin-abi",
@@ -1623,7 +1623,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-plugin-abi"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "async-ffi",
  "quote",
@@ -1634,7 +1634,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-plugin-host"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -1644,6 +1644,7 @@ dependencies = [
  "http-body",
  "hyper-util",
  "jsonschema",
+ "libc",
  "libloading",
  "log",
  "nemo-relay-codecs",
@@ -1683,7 +1684,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-resource-metrics"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "chrono",
  "libloading",
@@ -1701,7 +1702,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-relay-response-cache-plugin"
-version = "1.0.0"
+version = "1.0.0-rc.1"
 dependencies = [
  "futures",
  "libc",
@@ -1729,7 +1730,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-runtime"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "bitflags",
  "chrono",
@@ -1752,11 +1753,12 @@ dependencies = [
 [[package]]
 name = "nemo-relay-types"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "bitflags",
  "chrono",
  "enumset",
+ "jsonschema",
  "opentelemetry",
  "schemars",
  "serde",
@@ -1771,7 +1773,7 @@ dependencies = [
 [[package]]
 name = "nemo-relay-worker-proto"
 version = "1.0.0"
-source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=0dfd8e0a176d08d034f824d6fd97a2596465b4f1#0dfd8e0a176d08d034f824d6fd97a2596465b4f1"
+source = "git+https://github.com/NVIDIA/NeMo-Relay.git?rev=211de3ac25573d891466b61cedf25314ac5a7ccd#211de3ac25573d891466b61cedf25314ac5a7ccd"
 dependencies = [
  "chrono",
  "nemo-relay-types",
