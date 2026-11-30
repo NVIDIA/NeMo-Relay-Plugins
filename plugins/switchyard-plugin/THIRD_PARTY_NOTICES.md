@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # Switchyard plugin third-party notices
 
 This plugin is built from [NVIDIA-NeMo/Switchyard](https://github.com/NVIDIA-NeMo/Switchyard)
-at commit `45e424d050addfbbe3bed8a61f55c440e7689eda`, using the
+at commit `5386e20657a9a5e43bf6e4ba1895c1db5b68ea23`, using the
 `crates/switchyard-nemo-relay-plugin` Rust package and the other workspace packages it uses.
 
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
