@@ -6,6 +6,7 @@
 import os
 import sys
 from pathlib import Path
+from urllib.error import HTTPError
 
 sys.path.insert(0, os.environ["REPO_DIR"])
 from scripts.smoke import installed_gateway, json_http_fixture, post_json
@@ -56,6 +57,31 @@ def smoke(bundle: Path, relay: Path):
                 raise AssertionError("managed request did not reach the fixture exactly once")
             if provider.calls[0][0]["model"] != "example/model":
                 raise AssertionError("Switchyard did not resolve the configured route")
+
+            body = post_json(
+                gateway + "/v1/chat/completions",
+                {"model": "unmanaged-model", "messages": [{"role": "user", "content": "test"}]},
+            )
+            if body["choices"][0]["message"]["content"] != "bundle-smoke-ok":
+                raise AssertionError("unmanaged request did not return the fixture response")
+            if len(provider.calls) != 2 or provider.calls[-1][0]["model"] != "unmanaged-model":
+                raise AssertionError("Switchyard did not delegate the unmanaged request")
+
+            provider.status = 401
+            provider.response = {"error": {"message": "private-provider-error"}}
+            for model in ("switchyard/default", "unmanaged-model"):
+                try:
+                    post_json(
+                        gateway + "/v1/chat/completions",
+                        {"model": model, "messages": [{"role": "user", "content": "test"}]},
+                    )
+                except RuntimeError as error:
+                    if not isinstance(error.__cause__, HTTPError) or error.__cause__.code != 401:
+                        raise AssertionError("upstream HTTP status was lost") from error
+                    if model == "switchyard/default" and "private-provider-error" in str(error):
+                        raise AssertionError("managed error exposed the provider body") from error
+                else:
+                    raise AssertionError("upstream failure returned a successful response")
 
 
 if __name__ == "__main__":
