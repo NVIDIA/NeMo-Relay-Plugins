@@ -3,7 +3,7 @@
 
 schema_version = 1
 name = "response-cache-plugin"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 type = "native"
 
 [metadata]

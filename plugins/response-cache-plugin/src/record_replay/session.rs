@@ -254,7 +254,7 @@ impl Session {
             "relay_version":env!("CARGO_PKG_VERSION"),"key_policy_sha256":session.state.builder.policy_hash,
             "fail_closed_reason":reason,"diagnostic_codes":diagnostics});
         if (session.config.output_directory.as_os_str().is_empty()
-            || fs::create_dir_all(&session.config.output_directory).is_err()
+            || super::private_fs::directory(&session.config.output_directory).is_err()
             || trace::atomic_json(
                 &session
                     .config

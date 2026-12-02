@@ -4,10 +4,12 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use std::collections::{BTreeMap, HashMap};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use super::private_fs;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Chunk {
@@ -41,21 +43,30 @@ pub fn envelope(id: &str, mut value: Json) -> Json {
     value
 }
 pub fn atomic_json(path: &Path, value: &Json) -> io::Result<()> {
+    // A prior process can leave its temporary file behind. Use a new name on
+    // every attempt while retaining exclusive creation and private permissions.
     let temp = path.with_file_name(format!(
-        "{}.tmp",
-        path.file_name().unwrap_or_default().to_string_lossy()
+        "{}.{}.tmp",
+        path.file_name().unwrap_or_default().to_string_lossy(),
+        uuid::Uuid::new_v4(),
     ));
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(&temp)?;
-    let mut bytes = serde_json::to_vec(value)?;
-    bytes.push(b'\n');
-    file.write_all(&bytes)?;
-    file.sync_all()?;
-    fs::rename(&temp, path)?;
-    File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()
+    let mut file = private_fs::open(&temp, false, true)?;
+    let result = (|| {
+        let mut bytes = serde_json::to_vec(value)?;
+        bytes.push(b'\n');
+        file.write_all(&bytes)?;
+        file.sync_all()
+    })();
+    // Close the file before renaming or removing it, including on Windows.
+    drop(file);
+    if let Err(error) = result.and_then(|()| fs::rename(&temp, path)) {
+        let _ = fs::remove_file(&temp);
+        return Err(error);
+    }
+    // Windows cannot open directories with File::open for a directory fsync.
+    #[cfg(unix)]
+    File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()?;
+    Ok(())
 }
 fn write_line(file: &mut impl Write, value: &Json) -> io::Result<()> {
     let mut bytes = serde_json::to_vec(value)?;
@@ -71,10 +82,7 @@ fn write_line(file: &mut impl Write, value: &Json) -> io::Result<()> {
 }
 
 pub fn append_output(path: &Path, value: &Json) -> io::Result<()> {
-    write_line(
-        &mut OpenOptions::new().append(true).create(true).open(path)?,
-        value,
-    )
+    write_line(&mut private_fs::open(path, true, false)?, value)
 }
 
 pub struct Writer {
@@ -93,6 +101,7 @@ impl Writer {
         nonce: &str,
         id: &str,
     ) -> Result<Self, &'static str> {
+        private_fs::directory(dir).map_err(|_| "trace_unwritable")?;
         // Another process's live or unfinalized recording owns the folder.
         if dir.join("record.lock").exists() {
             return Err("trace_locked");
@@ -102,24 +111,17 @@ impl Writer {
                 return Err("trace_directory_not_empty");
             }
         }
-        let mut lock = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(dir.join("record.lock"))
-            .map_err(|e| {
-                if e.kind() == io::ErrorKind::AlreadyExists {
-                    "trace_locked"
-                } else {
-                    "trace_unwritable"
-                }
-            })?;
+        let mut lock = private_fs::open(&dir.join("record.lock"), false, true).map_err(|e| {
+            if e.kind() == io::ErrorKind::AlreadyExists {
+                "trace_locked"
+            } else {
+                "trace_unwritable"
+            }
+        })?;
         lock.try_lock().map_err(|_| "trace_locked")?;
         write_line(&mut lock,&json!({"nonce":nonce,"pid":std::process::id(),"activation_id":id,"created_unix_ns":now_ns()})).map_err(|_|"trace_unwritable")?;
         lock.sync_all().map_err(|_| "trace_unwritable")?;
-        let mut metadata_file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(dir.join("trace.json"))
+        let mut metadata_file = private_fs::open(&dir.join("trace.json"), false, true)
             .map_err(|_| "trace_unwritable")?;
         write_line(&mut metadata_file, metadata).map_err(|_| "trace_unwritable")?;
         metadata_file.sync_all().map_err(|_| "trace_unwritable")?;
@@ -132,11 +134,7 @@ impl Writer {
         ] {
             files.insert(
                 kind,
-                OpenOptions::new()
-                    .append(true)
-                    .create_new(true)
-                    .open(dir.join(name))
-                    .map_err(|_| "trace_unwritable")?,
+                private_fs::open(&dir.join(name), true, true).map_err(|_| "trace_unwritable")?,
             );
             lines.insert(kind.into(), 0);
         }

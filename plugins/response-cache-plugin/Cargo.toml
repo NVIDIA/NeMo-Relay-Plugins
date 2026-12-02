@@ -33,9 +33,13 @@ tokio = { version = "1.53.3", features = ["rt", "macros", "sync", "time", "fs"] 
 tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
 uuid = { version = "1.18", features = ["v4"] }
 
-# Record/replay reads the monotonic clock for its timing files.
+# Record/replay uses the Unix clock and filesystem permissions.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Keep diagnostic output private even when record/replay is unsupported.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Authorization", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 nemo-relay-adaptive = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }

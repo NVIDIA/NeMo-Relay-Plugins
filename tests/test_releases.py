@@ -84,7 +84,9 @@ def test_notes_filter_plugin_shared_and_unrelated_changes(repo):
             pr(5, docs, "README.md"),
         ],
     )
-    notes = release_notes(manifest, NAME + "-1.0.0-rc.1", docs, "a/b", api, releases, root)
+    notes = release_notes(
+        manifest, f"{manifest['name']}-{manifest['version']}", docs, "a/b", api, releases, root
+    )
     assert "Change 2" in notes and "Change 4" in notes
     assert all(f"Change {i}" not in notes for i in [1, 3, 5])
     assert "@user3" not in notes
@@ -96,7 +98,13 @@ def test_first_remote_release_links_upstream(repo):
     manifest = discover(root)["switchyard-plugin"]
     head = commit("README.md")
     notes = release_notes(
-        manifest, manifest["name"] + "-0.2.0", head, "a/b", FakeGitHub(head), [], root
+        manifest,
+        f"{manifest['name']}-{manifest['version']}",
+        head,
+        "a/b",
+        FakeGitHub(head),
+        [],
+        root,
     )
     assert "First release" in notes
     assert manifest["source"]["sha"] in notes
@@ -119,7 +127,10 @@ def test_predecessor_ignores_drafts_unrelated_and_nonancestors(repo):
         {"tag_name": NAME + "-0.0.9", "draft": False},
         {"tag_name": NAME + "-0.0.2", "draft": True},
     ]
-    assert predecessor(manifest, NAME + "-1.0.0-rc.1", head, releases, root) == NAME + "-0.0.1"
+    assert (
+        predecessor(manifest, f"{manifest['name']}-{manifest['version']}", head, releases, root)
+        == NAME + "-0.0.1"
+    )
 
 
 @pytest.mark.parametrize("strategy", ["merge", "squash", "rebase"])
@@ -143,21 +154,28 @@ def test_notes_for_merge_strategies(repo, strategy):
         git("merge", "--ff-only", "feature")
     head = git("rev-parse", "HEAD")
     api = FakeGitHub(head, [pr(1, head, f"plugins/{NAME}/one.py")])
-    notes = release_notes(manifest, NAME + "-1.0.0-rc.1", head, "a/b", api, [], root)
+    notes = release_notes(
+        manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", api, [], root
+    )
     assert notes.count("Change 1") == 1
 
 
-def test_create_and_retry_draft(repo, tmp_path):
+@pytest.mark.parametrize("version", [None, "2.3.4", "2.3.4-rc.5+build.6"])
+def test_create_and_retry_draft(repo, tmp_path, version):
     root, git, commit = repo
     manifest = discover(root)[NAME]
+    if version is not None:
+        manifest["version"] = version
     head = git("rev-parse", "HEAD")
     assets = tmp_path / "assets"
     assets_for(manifest, assets, head)
     api = FakeGitHub(head)
-    tag = NAME + "-1.0.0-rc.1"
+    tag = f"{manifest['name']}-{manifest['version']}"
     publish_draft(manifest, tag, head, "a/b", assets, api, root)
     assert api.mutations[0][0] == "POST"
     assert api.mutations[0][1]["draft"] is True
+    assert api.mutations[0][1]["tag_name"] == tag
+    assert api.mutations[0][1]["prerelease"] is ("-" in manifest["version"].split("+")[0])
     assert len(api.uploads) == 21
     publish_draft(manifest, tag, head, "a/b", assets, api, root)
     assert api.mutations[-1][0] == "PATCH"
@@ -177,9 +195,14 @@ def test_published_and_mismatched_releases_untouched(repo, tmp_path, existing):
     head = git("rev-parse", "HEAD")
     assets = tmp_path / "assets"
     assets_for(manifest, assets, head)
-    api = FakeGitHub(head, releases=[{"id": 42, "tag_name": NAME + "-1.0.0-rc.1", **existing}])
+    api = FakeGitHub(
+        head,
+        releases=[{"id": 42, "tag_name": f"{manifest['name']}-{manifest['version']}", **existing}],
+    )
     with pytest.raises(ValueError, match="refusing"):
-        publish_draft(manifest, NAME + "-1.0.0-rc.1", head, "a/b", assets, api, root)
+        publish_draft(
+            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+        )
     assert api.mutations == [] and api.uploads == []
 
 
@@ -191,17 +214,24 @@ def test_missing_asset_and_moved_tag_cannot_create_draft(repo, tmp_path):
     assets_for(manifest, assets, head)
     api = FakeGitHub("a" * 40)
     with pytest.raises(ValueError, match="moved"):
-        publish_draft(manifest, NAME + "-1.0.0-rc.1", head, "a/b", assets, api, root)
+        publish_draft(
+            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+        )
     next(assets.glob("*.json")).unlink()
     with pytest.raises(FileNotFoundError):
-        publish_draft(manifest, NAME + "-1.0.0-rc.1", head, "a/b", assets, api, root)
+        publish_draft(
+            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+        )
     assert api.mutations == []
 
 
 def test_incomplete_pr_file_list_fails(repo):
     root, git, commit = repo
+    manifest = discover(root)[NAME]
     head = git("rev-parse", "HEAD")
     api = FakeGitHub(head, [pr(1, head, f"plugins/{NAME}/code.py")])
     api.api = lambda path: {"changed_files": 3001}
     with pytest.raises(ValueError, match="incomplete"):
-        release_notes(discover(root)[NAME], NAME + "-1.0.0-rc.1", head, "a/b", api, [], root)
+        release_notes(
+            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", api, [], root
+        )
