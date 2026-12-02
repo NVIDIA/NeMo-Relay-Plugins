@@ -43,17 +43,26 @@ pub fn envelope(id: &str, mut value: Json) -> Json {
     value
 }
 pub fn atomic_json(path: &Path, value: &Json) -> io::Result<()> {
+    // A prior process can leave its temporary file behind. Use a new name on
+    // every attempt while retaining exclusive creation and private permissions.
     let temp = path.with_file_name(format!(
-        "{}.tmp",
-        path.file_name().unwrap_or_default().to_string_lossy()
+        "{}.{}.tmp",
+        path.file_name().unwrap_or_default().to_string_lossy(),
+        uuid::Uuid::new_v4(),
     ));
     let mut file = private_fs::open(&temp, false, true)?;
-    let mut bytes = serde_json::to_vec(value)?;
-    bytes.push(b'\n');
-    file.write_all(&bytes)?;
-    file.sync_all()?;
+    let result = (|| {
+        let mut bytes = serde_json::to_vec(value)?;
+        bytes.push(b'\n');
+        file.write_all(&bytes)?;
+        file.sync_all()
+    })();
+    // Close the file before renaming or removing it, including on Windows.
     drop(file);
-    fs::rename(&temp, path)?;
+    if let Err(error) = result.and_then(|()| fs::rename(&temp, path)) {
+        let _ = fs::remove_file(&temp);
+        return Err(error);
+    }
     // Windows cannot open directories with File::open for a directory fsync.
     #[cfg(unix)]
     File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()?;

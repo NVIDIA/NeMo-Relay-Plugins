@@ -142,7 +142,13 @@ fn rejects_symbolic_links() {
     assert!(open(&link, true, false).is_err());
     let status = root.path().join("status.json");
     symlink(&target, status.with_extension("json.tmp")).unwrap();
-    assert!(super::super::trace::atomic_json(&status, &serde_json::json!({})).is_err());
+    super::super::trace::atomic_json(&status, &serde_json::json!({})).unwrap();
+    assert!(
+        fs::symlink_metadata(status.with_extension("json.tmp"))
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
     let hard_link = root.path().join("hard-link");
     fs::hard_link(&target, &hard_link).unwrap();
     assert!(open(&hard_link, true, false).is_err());
@@ -218,4 +224,50 @@ fn removes_macos_acl_grants_as_well_as_mode_bits() {
     grant_read(&path);
     drop(open(&path, true, false).unwrap());
     assert_private(&path, false);
+}
+
+#[test]
+fn interrupted_atomic_write_does_not_block_output_directory_reuse() {
+    use std::io::Write;
+
+    let root = tempfile::tempdir().unwrap();
+    directory(root.path()).unwrap();
+    let path = root.path().join("armed.json");
+    let legacy_temp = root.path().join("armed.json.tmp");
+    fs::write(&legacy_temp, b"legacy interrupted write").unwrap();
+
+    let interrupted_temp = root
+        .path()
+        .join(format!("armed.json.{}.tmp", uuid::Uuid::new_v4()));
+    let mut file = open(&interrupted_temp, false, true).unwrap();
+    file.write_all(b"{\"incomplete\":").unwrap();
+    drop(file);
+    assert_private(&interrupted_temp, false);
+
+    for run in [1, 2] {
+        let value = serde_json::json!({"run": run});
+        super::super::trace::atomic_json(&path, &value).unwrap();
+        let stored: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(stored, value);
+        assert_private(&path, false);
+    }
+    assert_eq!(fs::read(&legacy_temp).unwrap(), b"legacy interrupted write");
+    assert_eq!(fs::read(&interrupted_temp).unwrap(), b"{\"incomplete\":");
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 3);
+}
+
+#[test]
+fn failed_atomic_rename_cleans_up_private_temporary_file() {
+    let root = tempfile::tempdir().unwrap();
+    directory(root.path()).unwrap();
+    let path = root.path().join("armed.json");
+    fs::create_dir(&path).unwrap();
+    assert!(super::super::trace::atomic_json(&path, &serde_json::json!({"run": 1})).is_err());
+    assert!(path.is_dir());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+
+    fs::remove_dir(&path).unwrap();
+    super::super::trace::atomic_json(&path, &serde_json::json!({"run": 2})).unwrap();
+    assert_private(&path, false);
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
 }
