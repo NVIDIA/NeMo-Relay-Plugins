@@ -10,7 +10,7 @@ import tomli_w
 from scripts.catalog import PLATFORMS, affects, changed_paths, discover, select, tag_plugin
 from scripts.plugins import expand, make_plan
 
-NAME = "example-python-grpc-worker-plugin"
+NAME = "response-cache-plugin"
 
 
 def rewrite(root, mutate):
@@ -20,10 +20,20 @@ def rewrite(root, mutate):
     (root / "plugins" / NAME / "release.toml").write_text(tomli_w.dumps(manifest))
 
 
-def test_catalog_has_39_targets(catalog):
+def test_catalog_has_21_targets(catalog):
     manifests = discover(catalog)
-    assert sum(len(m["platforms"]) for m in manifests.values()) == 39
-    assert "windows-arm64" not in manifests[NAME]["platforms"]
+    assert sum(len(m["platforms"]) for m in manifests.values()) == 21
+    assert set(manifests) == {
+        "switchyard-plugin",
+        "nemo-guardrails-plugin",
+        "response-cache-plugin",
+    }
+
+
+def test_declared_platform_subset_is_preserved(catalog):
+    platforms = ["linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64"]
+    rewrite(catalog, lambda m: m.update(platforms=platforms))
+    assert discover(catalog)[NAME]["platforms"] == platforms
 
 
 def test_omitted_platforms_defaults_to_all(catalog):
@@ -75,9 +85,9 @@ def test_shared_and_local_changes(catalog):
     manifests = discover(catalog)
     assert select(manifests, ["README.md"]) == []
     assert select(manifests, ["tests/test_catalog.py"]) == []
-    assert len(select(manifests, ["scripts/new.py"])) == 6
-    assert len(select(manifests, ["uv.lock"])) == 6
-    assert len(select(manifests, None)) == 6
+    assert len(select(manifests, ["scripts/new.py"])) == 3
+    assert len(select(manifests, ["uv.lock"])) == 3
+    assert len(select(manifests, None)) == 3
     assert [m["name"] for m in select(manifests, [f"plugins/{NAME}/README.md"])] == [NAME]
     assert not affects(NAME, [f"plugins/{NAME}-other/code.py"])
 
@@ -86,16 +96,14 @@ def test_git_diff_handles_rename_delete_and_missing_history(repo):
     root, git, commit = repo
     old = f"plugins/{NAME}/source.py"
     first = commit(old)
-    git("mv", old, "plugins/example-rust-native-plugin/moved.py")
+    git("mv", old, "plugins/nemo-guardrails-plugin/moved.py")
     git("commit", "-qm", "move")
     paths = changed_paths(first, "HEAD", root=root)
-    assert set(paths) == {old, "plugins/example-rust-native-plugin/moved.py"}
+    assert set(paths) == {old, "plugins/nemo-guardrails-plugin/moved.py"}
     previous = git("rev-parse", "HEAD")
-    git("rm", "plugins/example-rust-native-plugin/moved.py")
+    git("rm", "plugins/nemo-guardrails-plugin/moved.py")
     git("commit", "-qm", "delete")
-    assert changed_paths(previous, "HEAD", root=root) == [
-        "plugins/example-rust-native-plugin/moved.py"
-    ]
+    assert changed_paths(previous, "HEAD", root=root) == ["plugins/nemo-guardrails-plugin/moved.py"]
     assert changed_paths("0" * 40, "HEAD", root=root) is None
     assert changed_paths("not-a-commit", "HEAD", root=root) is None
 
@@ -155,10 +163,18 @@ def test_plan_resolves_host_once_and_isolates_tag(catalog, monkeypatch):
     for manifest in manifests.values():
         manifest["relay"] = {}
     plan = make_plan(manifests, {}, "push", "refs/heads/main", "a" * 40, None, catalog)
-    assert len(plan["matrix"]["include"]) == 39
+    assert len(plan["matrix"]["include"]) == 21
     assert len(calls) == 1
-    plan = make_plan(manifests, {}, "push", f"refs/tags/{NAME}-0.1.0", "a" * 40, None, catalog)
-    assert len(plan["matrix"]["include"]) == 4
+    plan = make_plan(
+        manifests,
+        {},
+        "push",
+        f"refs/tags/{NAME}-{manifests[NAME]['version']}",
+        "a" * 40,
+        None,
+        catalog,
+    )
+    assert len(plan["matrix"]["include"]) == 7
     assert set(plan["hosts"]) == {NAME}
     with pytest.raises(ValueError):
         make_plan(manifests, {}, "push", "refs/tags/nope", "a" * 40, None, catalog)
@@ -280,8 +296,10 @@ def test_initial_lockfiles_are_not_ignored():
     import subprocess
     from scripts.catalog import ROOT
 
-    for folder in ["example-rust-native-plugin", "example-rust-grpc-worker-plugin"]:
-        path = ROOT / "plugins" / folder / "Cargo.lock"
+    for name, manifest in discover().items():
+        if manifest["source"]["location"] != "in-tree" or not manifest["toolchains"].get("rust"):
+            continue
+        path = ROOT / "plugins" / name / manifest["source"]["path"] / "Cargo.lock"
         assert path.is_file()
         result = subprocess.run(["git", "check-ignore", str(path)], cwd=ROOT, capture_output=True)
         assert result.returncode == 1

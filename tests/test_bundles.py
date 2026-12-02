@@ -130,7 +130,7 @@ def assets_for(manifest, root, commit):
 def test_complete_asset_set_required(catalog, tmp_path):
     from scripts.catalog import discover
 
-    manifest = discover(catalog)["example-rust-native-plugin"]
+    manifest = discover(catalog)["response-cache-plugin"]
     root = tmp_path / "assets"
     assets_for(manifest, root, "a" * 40)
     assert len(verify_assets(manifest, root, "a" * 40)) == 21
@@ -165,7 +165,7 @@ def test_release_rejects_incompatible_linux_builds(
 ):
     from scripts.catalog import discover
 
-    manifest = discover(catalog)["example-rust-native-plugin"]
+    manifest = discover(catalog)["response-cache-plugin"]
     assets = tmp_path / "assets"
     assets_for(manifest, assets, "a" * 40)
     metadata = assets / (archive_name(manifest, platform) + ".json")

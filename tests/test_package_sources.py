@@ -427,7 +427,7 @@ def test_package_release_notes_link_exact_upstream_version(repo, kind):
     from test_releases import FakeGitHub
 
     root, git, commit = repo
-    manifest = discover(root)["example-python-grpc-worker-plugin"]
+    manifest = discover(root)["response-cache-plugin"]
     manifest["source"] = {
         "location": kind,
         "package": "published-package",
