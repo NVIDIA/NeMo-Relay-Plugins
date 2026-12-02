@@ -8,8 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 ## Summary
 
 This plugin saves large language model (LLM) answers and replays them when
-Relay sees the exact same request again. A repeated request then skips the
-model provider, so it is faster and costs nothing. The plugin can also save
+Relay sees the exact same request again. A repeated request skips the model
+provider. This avoids another model call and its cost. The plugin can also save
 results from tools that you mark as safe to reuse.
 
 The plugin used to be the `response_cache` section of Relay's adaptive plugin.
@@ -28,10 +28,12 @@ nemo-relay plugins enable nvidia.response_cache
 **Distributed artifacts.** A release provides one archive for each supported
 platform. Each archive has a `.sha256` checksum and a `.json` build-metadata
 file. The archive contains the platform shared library, the completed runtime
-manifest, the configuration schema, upstream notes, license notices, and Rust
-dependency attributions.
+manifest, the configuration schema, license notices, and Rust dependency
+attributions.
 
-## What it caches
+## What It Caches
+
+The plugin can reuse these results:
 
 - **LLM answers.** Normal and streaming calls share one entry. A streamed answer
   is saved as one complete response and replayed as stream chunks.
@@ -50,6 +52,8 @@ same as the old adaptive `response_cache` section, but unknown keys now fail
 validation instead of producing warnings. `namespace` is required. It
 names one group of users that may share answers. Never share a namespace
 between tenants or upstreams that should not see each other's data.
+
+This example shares a Redis cache across Relay processes:
 
 ```toml
 [[plugins.dynamic]]
@@ -71,13 +75,15 @@ Every cache decision emits a `response_cache` mark. A hit reports the tokens
 and cost it saved. Cost comes from Relay's active pricing catalog, so this
 plugin needs a Relay version that provides plugin cost estimates.
 
-## Record and replay
+## Record and Replay
 
 Record/replay is a separate mode of this plugin. It saves model answers to a
 **trace** (a folder of files) once. Later runs replay those answers, chunk by
 chunk, on their original schedule. Tools always run live. When
 `record_replay` is set, it replaces the normal cache: there is no TTL, bypass,
 tool-result cache, or fallback to the live provider.
+
+This example records a trace:
 
 ```toml
 [[plugins.dynamic]]
@@ -98,6 +104,8 @@ redact_lines = ['^Session ID: .*$']
 tool_results = "placeholder"
 ```
 
+Use these settings to control record/replay:
+
 | Setting | What it does |
 |---|---|
 | `mode` | `record` calls the live provider. `verify` and `replay` only serve recorded answers. |
@@ -106,7 +114,30 @@ tool_results = "placeholder"
 | `key_filters` | Drops or redacts parts of a request before it is matched, and can replace tool results with placeholders. |
 | `divergence` | Which live tool results to compare with the trace, and how much output size may change. Only tools in `tool_names` have their result shape checked. |
 
-The trace folder must already exist. Recording never overwrites trace files.
+The trace folder must already exist. On Linux and macOS, the plugin sets
+its permissions to `0700` before recording. Only the owner can open this folder.
+New trace files use `0600`, so only the owner can read and write them.
+These rules apply even if the system allows broader access by default.
+
+The plugin also limits access to the output folder and its files. It creates
+missing output folders with the same owner-only access. This includes any new
+parent folders. It does not change existing parent folders. On macOS, the
+plugin also removes extra access rules from these folders and new files.
+These rules are called access control lists (ACLs).
+
+Use separate folders owned by the account that runs Relay. If the plugin
+cannot set private permissions, it refuses model calls. Replay does not fix
+permissions on old traces. Limit access to those traces yourself, or remove
+them.
+
+Windows does not support record/replay. The plugin refuses model calls in
+this mode. It still writes diagnostic files to explain the failure. It uses
+a protected ACL to grant access only to each file or folder's owner. It removes
+access rules passed down from shared parent folders. Use a file system that
+supports Windows ACLs. If the plugin cannot set the ACL, it does not write data to
+the output file.
+
+Recording never overwrites trace files.
 After the recording process exits, the launcher removes `record.lock` before
 starting a replay. A locked, corrupt, or mismatched trace makes every model
 call fail with an `RR-*` error instead of calling the provider. Repeated
@@ -133,11 +164,22 @@ settings, and mistakes in the `record_replay` section, produce warnings and
 leave model calls failing closed. Run plugin validation first and refuse a
 configuration with warnings.
 
-Traces do not store request headers, but prompts and answers can still contain
-sensitive data. Use test or reviewed workloads. The plugin does not measure CPU
-time; use Relay's `resource_metrics` plugin for that.
+Traces do not store request headers. They do store prompts, model answers,
+and tool data as **unencrypted JSON text**. This preserves the data for exact
+replay. The owner and system administrators can read any secrets in that data.
 
-## Build and test
+`key_filters.redact_lines` changes how requests match. It also changes the
+filtered copy of each request in the trace. It does not remove secrets from
+all model answers or streamed chunks.
+
+The plugin has no encryption setting. Use test data or review your workloads
+for secrets before recording. To encrypt stored data, put both folders on an
+encrypted drive. Control access to backups and copied traces too.
+
+The plugin does not measure CPU time. Use Relay's `resource_metrics` plugin
+for that.
+
+## Build and Test
 
 This plugin's release name is `response-cache-plugin`.
 [`release.toml`](release.toml) defines its build and release settings.

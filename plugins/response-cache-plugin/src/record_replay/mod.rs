@@ -9,6 +9,7 @@
 
 pub mod config;
 mod key;
+mod private_fs;
 mod session;
 mod stream;
 #[cfg(all(test, unix))]
@@ -16,6 +17,9 @@ mod stream;
 mod tests;
 mod tool;
 mod trace;
+#[cfg(all(test, windows))]
+#[path = "../../tests/unit/record_replay_windows_tests.rs"]
+mod windows_tests;
 
 use std::sync::Arc;
 
