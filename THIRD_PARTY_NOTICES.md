@@ -29,7 +29,6 @@ files are not committed in the source tree.
 
 ## Copied and remote source code
 
-- The three examples come from [NVIDIA NeMo Relay main](https://github.com/NVIDIA/NeMo-Relay/tree/65eb82bf3d788986512246abf7f8ab7a520f28d9/examples), under Apache-2.0. Each example keeps its license. Its `UPSTREAM.md` and `NOTICE` files record the original source and local changes.
 - The license tools and their settings come from NVIDIA NeMo Relay, under Apache-2.0. See [the tools' source details](scripts/licensing/UPSTREAM.md).
 - Switchyard is built from a saved source commit, under Apache-2.0. See [Switchyard's notices](plugins/switchyard-plugin/THIRD_PARTY_NOTICES.md). Its bundle keeps the original license and notice files.
 - NeMo Guardrails is built from a saved source commit, under Apache-2.0. See [NeMo Guardrails' notices](plugins/nemo-guardrails-plugin/THIRD_PARTY_NOTICES.md). Its bundle keeps the original license files.

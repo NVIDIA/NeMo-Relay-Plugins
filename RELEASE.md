@@ -15,9 +15,9 @@ Release one plugin at a time. Each release has one Git tag and one draft GitHub 
 4. Check out the merged commit you want to release, with full Git history. Then check and push one tag:
 
 ```sh
-uv run --locked python -m scripts.plugins validate-tag example-rust-native-plugin-0.1.0
-git tag example-rust-native-plugin-0.1.0
-git push origin refs/tags/example-rust-native-plugin-0.1.0
+uv run --locked python -m scripts.plugins validate-tag response-cache-plugin-1.0.0-rc.1
+git tag response-cache-plugin-1.0.0-rc.1
+git push origin refs/tags/response-cache-plugin-1.0.0-rc.1
 ```
 
 The tag must match a plugin name and the exact version in its manifest at that commit. CI checks every tag and fails if the tag is invalid. It builds the named plugin on every supported platform.
@@ -48,15 +48,13 @@ Review the files and notes, then publish the draft yourself in GitHub. CI never 
 Check the archive’s checksum, then extract it to a folder you plan to keep. Add the plugin to Relay using the extracted runtime manifest:
 
 ```sh
-nemo-relay plugins validate ./example-rust-native-plugin/relay-plugin.toml
-nemo-relay plugins add --user ./example-rust-native-plugin/relay-plugin.toml
+nemo-relay plugins validate ./response-cache-plugin/relay-plugin.toml
+nemo-relay plugins add --user ./response-cache-plugin/relay-plugin.toml
 ```
 
 The plugin starts disabled. Set its options and Relay’s trust rules before you enable it. Bundles include SHA-256 hashes to detect changed files. They do not include signing keys or digital signatures.
 
 For a bundle you trust, set the plugin’s `attestation` policy to `"integrity_only"` to allow it to run. See the [Relay discoverable plugin guide](https://github.com/NVIDIA/NeMo-Relay/blob/main/docs/configure-plugins/discoverable-plugins.mdx). Switchyard also needs a deployment configuration file; see its linked upstream documentation. The NeMo Guardrails plugin needs the address of a running NeMo Guardrails service; see its README.
-
-For Python workers, `plugins add` creates a Python environment from the extracted source package. Keep that source and the runtime manifest in the install folder. The install step needs access to your Python package index to download required packages. The current Python example also needs Git and access to GitHub to install its SDK from the locked source commit.
 
 ## Failure and retry
 
