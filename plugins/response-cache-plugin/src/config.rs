@@ -77,7 +77,7 @@ pub const DEFAULT_MAX_BYTES: usize = 256 * 1024 * 1024;
 
 /// Storage backend selection: a `kind` plus kind-specific options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct BackendConfig {
     /// Backend kind: `"in_memory"` or `"redis"`.
     pub kind: String,
@@ -109,7 +109,7 @@ impl BackendConfig {
 ///
 /// Cache only tools that are read-only and stable for their TTL.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ToolCacheConfig {
     /// Master switch; off by default.
     pub enabled: bool,
@@ -142,7 +142,7 @@ impl Default for ToolCacheConfig {
 
 /// Policy shared by a class of tools.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ToolClass {
     /// Whether class members may be served from cache.
     pub cacheable: bool,
@@ -163,7 +163,7 @@ pub struct ToolClass {
 
 /// Per-tool refinement applied after class resolution.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ToolOverride {
     /// Overrides the class cacheability.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -184,7 +184,7 @@ pub struct ToolOverride {
 
 /// Configuration for the LLM response and opt-in tool-result cache.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct ResponseCacheConfig {
     /// How long a stored answer stays reusable, in seconds.
     pub ttl_seconds: u64,

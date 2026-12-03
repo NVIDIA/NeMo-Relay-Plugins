@@ -212,6 +212,8 @@ def installed_relay_gateway(
                 "XDG_CONFIG_HOME": str(state / "xdg"),
                 "NEMO_RELAY_PYTHON": os.environ.get("PLUGIN_PYTHON", sys.executable),
                 "NEMO_RELAY_TEST_SKIP_IMPLICIT_CONFIG": "1",
+                # Published hosts still read system config; keep test traces local.
+                "OTEL_SDK_DISABLED": "true",
             }
         )
         base = [str(relay), "--config", str(config), "--plugin-config-path", str(plugins)]

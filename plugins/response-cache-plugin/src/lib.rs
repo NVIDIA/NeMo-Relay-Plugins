@@ -77,8 +77,38 @@ impl ResponseCachePlugin {
 /// # Errors
 /// Returns a message when the object does not match the configuration types.
 pub fn parse_config(plugin_config: &Map<String, Json>) -> Result<ResponseCacheConfig, String> {
-    serde_json::from_value(Json::Object(plugin_config.clone()))
-        .map_err(|error| format!("invalid response cache configuration: {error}"))
+    let mut cache_config = plugin_config.clone();
+    // The SDK consumes executor settings separately from the cache config.
+    if let Some(executor) = cache_config.remove("executor")
+        && let Some(executor) = executor.as_object()
+    {
+        reject_unknown_options(executor, &["worker_threads"], "executor")?;
+    }
+    let config: ResponseCacheConfig = serde_json::from_value(Json::Object(cache_config))
+        .map_err(|error| format!("invalid response cache configuration: {error}"))?;
+    // Backend options stay a map because each backend accepts different keys.
+    let allowed: &[&str] = match config.backend.kind.as_str() {
+        "in_memory" => &["max_bytes"],
+        "redis" => &["url", "key_prefix"],
+        _ => &[], // Semantic validation reports an unsupported backend kind.
+    };
+    reject_unknown_options(&config.backend.config, allowed, "backend.config")?;
+    Ok(config)
+}
+
+fn reject_unknown_options(
+    options: &Map<String, Json>,
+    allowed: &[&str],
+    field: &str,
+) -> Result<(), String> {
+    for key in options.keys() {
+        if !allowed.contains(&key.as_str()) {
+            return Err(format!(
+                "invalid response cache configuration: unknown field `{field}.{key}`"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Validates a component configuration without loading a Relay host.

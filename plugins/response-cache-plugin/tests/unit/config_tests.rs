@@ -67,3 +67,61 @@ fn component_config_ignores_the_sdk_executor_section() {
     assert_eq!(config.namespace, "team");
     assert!(crate::validate_config(json!({"namespace": "team"}).as_object().unwrap()).is_empty());
 }
+
+#[test]
+fn unknown_cache_settings_are_rejected_by_parsing_and_validation() {
+    for extra in [
+        json!({"bogus_key": 1, "ttl_seconds": 1}),
+        json!({"ttl_second": 1}),
+        json!({"backend": {"bogus_key": 1}}),
+        json!({"backend": {"config": {"bogus_key": 1}}}),
+        json!({"backend": {"kind": "redis", "config": {"url": "redis://localhost", "bogus_key": 1}}}),
+        json!({"tools": {"bogus_key": 1}}),
+        json!({"tools": {"default": {"bogus_key": 1}}}),
+        json!({"tools": {"classes": {"read_only": {"bogus_key": 1}}}}),
+        json!({"tools": {"overrides": {"docs_*": {"bogus_key": 1}}}}),
+        json!({"executor": {"bogus_key": 1}}),
+    ] {
+        let mut raw = extra.as_object().unwrap().clone();
+        raw.insert("namespace".into(), json!("strict-config-test"));
+        let error = crate::parse_config(&raw).unwrap_err();
+        let key = if raw.contains_key("ttl_second") {
+            "ttl_second"
+        } else {
+            "bogus_key"
+        };
+        assert!(error.contains(key), "{raw:?}: {error}");
+        assert!(
+            crate::validate_config(&raw).iter().any(|diagnostic| {
+                diagnostic.level == nemo_relay_plugin::DiagnosticLevel::Error
+                    && diagnostic.message.contains(key)
+            }),
+            "{raw:?}"
+        );
+    }
+}
+
+#[test]
+fn named_tool_policies_and_backend_options_remain_supported() {
+    let raw = json!({
+        "namespace": "team",
+        "executor": {"worker_threads": 4},
+        "backend": {"kind": "redis", "config": {"url": "redis://localhost", "key_prefix": "team:"}},
+        "tools": {
+            "enabled": true,
+            "classes": {"read_only": {"cacheable": true, "members": ["docs_*"]}},
+            "overrides": {"docs_private": {"cacheable": false}}
+        }
+    });
+    assert!(crate::parse_config(raw.as_object().unwrap()).is_ok());
+    assert!(crate::validate_config(raw.as_object().unwrap()).is_empty());
+}
+
+#[test]
+fn removed_legacy_skip_keys_are_rejected() {
+    let error = serde_json::from_value::<ResponseCacheConfig>(json!({
+        "skip_keys": ["params", "api_specific", "vendor_control"]
+    }))
+    .unwrap_err();
+    assert!(error.to_string().contains("skip_keys"), "{error}");
+}
