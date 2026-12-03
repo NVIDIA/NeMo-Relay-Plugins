@@ -3,8 +3,8 @@
 
 //! Semantic validation of the response-cache configuration.
 //!
-//! `config.schema.json` rejects unknown fields and wrong types; these checks
-//! cover value ranges and cross-field rules the schema cannot express.
+//! The config parser and `config.schema.json` reject unknown fields and wrong
+//! types. These checks cover value ranges and cross-field rules.
 
 use std::collections::HashMap;
 

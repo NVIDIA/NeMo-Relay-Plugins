@@ -141,21 +141,8 @@ fn service_tier_partitions_normalized_and_raw_keys() {
 }
 
 #[test]
-fn legacy_skip_keys_cannot_collapse_normalized_fields() {
-    // `skip_keys` was removed before schema v1 shipped. If an old draft config
-    // still carries it, serde ignores the unknown field and exact-match keying
-    // must retain normalized common, provider-specific, and Responses fields.
-    let config: ResponseCacheConfig = serde_json::from_value(json!({
-        "cache_nondeterministic": true,
-        "skip_keys": [
-            "params",
-            "api_specific",
-            "reasoning",
-            "include",
-            "max_output_tokens"
-        ]
-    }))
-    .unwrap();
+fn normalized_fields_remain_answer_determining() {
+    let config = cache_all_config();
 
     let chat = |max_tokens: u64, response_format: &str| {
         request(json!({
@@ -226,12 +213,8 @@ fn legacy_skip_keys_cannot_collapse_normalized_fields() {
 }
 
 #[test]
-fn legacy_skip_keys_cannot_collapse_raw_fallback_fields() {
-    let config: ResponseCacheConfig = serde_json::from_value(json!({
-        "cache_nondeterministic": true,
-        "skip_keys": ["vendor_control"]
-    }))
-    .unwrap();
+fn raw_fallback_fields_remain_answer_determining() {
+    let config = cache_all_config();
     let make = |mode: &str| {
         request(json!({
             "model": "vendor-model",

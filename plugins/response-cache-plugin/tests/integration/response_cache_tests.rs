@@ -3658,3 +3658,23 @@ async fn provider_failures_keep_their_type_through_misses_and_bypasses() {
         }
     }
 }
+
+#[tokio::test]
+async fn unknown_cache_settings_block_dynamic_plugin_activation() {
+    let _guard = TEST_MUTEX.lock().await;
+    reset_global();
+
+    for extra in [
+        json!({"bogus_key": 1, "ttl_seconds": 1}),
+        json!({"backend": {"config": {"bogus_key": 1}}}),
+        json!({"tools": {"overrides": {"docs_*": {"bogus_key": 1}}}}),
+        json!({"executor": {"bogus_key": 1}}),
+    ] {
+        let mut config = extra.as_object().unwrap().clone();
+        config.insert("namespace".into(), json!("startup-validation-test"));
+        let error = activate_plugin(config, Vec::new())
+            .await
+            .expect_err("unknown settings must block dynamic plugin activation");
+        assert!(error.to_string().contains("bogus_key"), "{error}");
+    }
+}
