@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 # NeMo Guardrails plugin third-party notices
 
 This plugin is built from [NVIDIA-NeMo/Guardrails](https://github.com/NVIDIA-NeMo/Guardrails)
-at tag `v0.25.0` (commit `036b11dee8659431e85c0a5b9b2a0ec22dca2301`), using the
+at commit `1ba083877108baaee65e062e66e144b578032a4b`, using the
 `crates/nemo-guardrails-relay-plugin` Rust package.
 
 Copyright (c) 2023 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
@@ -21,9 +21,9 @@ platform-specific packages. This file adds to the original license files. NeMo
 Guardrails' `LICENCES-3rd-party` file covers other code in that repository, not the
 Rust packages used by this native plugin.
 
-The release uses NeMo Guardrails' workspace manifest and lockfile. They select the
-published NeMo Relay 0.11.0 SDK from crates.io. The generated attributions
-include this SDK and its dependencies.
+The release uses NeMo Guardrails' workspace manifest and lockfile. They pin the
+NeMo Relay plugin SDK, host, and plugin host to 1.0.0-rc.5 from crates.io. The
+generated attributions include these packages and their dependencies.
 
 The published `valuable` 0.1.1 archive has no license file. The generator fetches its license
 from [the archive's recorded upstream revision](https://github.com/tokio-rs/valuable/blob/9efc29b6e58cef28f6566a47aa7e142a55fead77/LICENSE)

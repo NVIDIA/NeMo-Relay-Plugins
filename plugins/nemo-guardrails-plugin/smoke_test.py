@@ -91,7 +91,7 @@ def smoke(bundle: Path, relay: Path):
             failed = forward_tool_call(gateway, service, bundle, 500, failure)
             require(
                 failed.returncode == 2
-                and "NeMo Guardrails check failed for tool call 'Bash'" in failed.stderr
+                and "Reported by plugin 'nvidia.nemo_guardrails'" in failed.stderr
                 and "rail_failed" in failed.stderr
                 # A failed check is an error, not a guardrail rejection.
                 and "guardrail rejected" not in failed.stderr,
