@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 This plugin checks tool calls before they run. A tool call is an AI agent's
 request to use a tool, such as running a shell command. Before each tool call
 that Relay manages, the plugin sends the tool's name and arguments to a
-[NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails/tree/v0.25.0/crates/nemo-guardrails-relay-plugin)
+[NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails/tree/1ba083877108baaee65e062e66e144b578032a4b/crates/nemo-guardrails-relay-plugin)
 service. Relay loads the Rust shared library directly into its own process.
 
 The plugin has no rules of its own. The NeMo Guardrails service holds the
@@ -37,8 +37,10 @@ nemo-relay plugins enable nvidia.nemo_guardrails
 
 The configuration requires one field, `endpoint`, which is the service's base
 URL, such as `http://127.0.0.1:8100`. See the
-[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Guardrails/tree/v0.25.0/crates/nemo-guardrails-relay-plugin#configuration)
-for the optional fields.
+[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Guardrails/tree/1ba083877108baaee65e062e66e144b578032a4b/crates/nemo-guardrails-relay-plugin#configuration)
+for the optional fields. The plugin also uses Relay's executor settings. By
+default it starts a shared runtime with two worker threads; if you set
+`executor.worker_threads`, it must be a positive integer.
 
 **Distributed artifacts.** A release provides one `.tar.gz` archive for each
 supported Linux or macOS platform and one `.zip` archive for each supported
@@ -75,21 +77,18 @@ Set `source.ref` to a branch name or to `refs/tags/<tag>`. Planning checks that
 a tag resolves to the pinned commit. The ref records what to track; it does not
 update the source on its own.
 
-The release version here matches the crate's version. It is separate from the
-NeMo Guardrails Python package version. SDK package versions come from NeMo
+The release version here is separate from the upstream crate and NeMo
+Guardrails Python package versions. SDK package versions come from NeMo
 Guardrails' Cargo lockfile. A `[relay]` setting changes only the Relay host
 used for tests.
 
-Plugin release 0.1.0 requires Relay 0.11.0 or newer, below 1.0. It also accepts
-the 0.11.0 release candidates. The plugin's runtime manifest sets this range.
-Its workspace uses the published Relay 0.11.0 SDK from crates.io. This
-registration builds the NeMo Guardrails `v0.25.0` release tag. It checks out
-the exact commit saved in `source.sha`, and planning checks that the tag still
-points to that commit. It tests against Relay 0.11.0.
+Plugin release 0.1.1-rc.1 requires Relay 1.0.0-rc.1 or newer, below 2.0.0. The
+plugin's runtime manifest sets this range. Its workspace pins the Relay SDK,
+host tests, and release test host to 1.0.0-rc.5. This registration builds the
+NeMo Guardrails `develop` branch at the exact commit saved in `source.sha`.
 
-So far, each Relay minor release has changed the native plugin interface. A
-minor release is a version such as 0.11 or 0.12. Test the plugin again before
-you move the `[relay]` setting to a new minor release.
+The new native plugin interface uses the checked `v1.0` contract. Rebuild and
+replace the full plugin bundle when upgrading from the 0.11 integration.
 
 See the upstream documentation for configuration settings and supported
 agents.
