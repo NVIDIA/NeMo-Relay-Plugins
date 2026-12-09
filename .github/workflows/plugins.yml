@@ -103,6 +103,10 @@ jobs:
         with:
           version: "1.75.0"
           github_token: ${{ github.token }}
+      - name: Install unzip on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install unzip --version=6.0.0.20250209 --yes --no-progress
       - name: Install Rust license tool
         if: matrix.rust != '' && matrix.build_image == ''
         uses: taiki-e/install-action@43aecc8d72668fbcfe75c31400bc4f890f1c5853 # v2.83.2
