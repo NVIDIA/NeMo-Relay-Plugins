@@ -49,8 +49,9 @@ shuts down the plugin and removes its callbacks when it closes the plugin.
 
 ## Install and enable a plugin
 
-Extract a release archive to a permanent folder, then register its runtime
-manifest with Relay:
+Configure Relay with the publisher's public signing key. See the
+[release guide](RELEASE.md#install-a-bundle). Then extract the archive to a
+permanent folder and register its runtime manifest:
 
 ```sh
 nemo-relay plugins validate ./<bundle>/relay-plugin.toml
@@ -85,14 +86,18 @@ The runtime artifact depends on the plugin:
 | NeMo Guardrails | Platform shared library and NeMo Guardrails third-party notices. |
 | Response cache | Platform shared library. |
 
-Relay verifies the runtime artifact's SHA-256 hash from `relay-plugin.toml`
-before loading it. Bundles are integrity checked but are not digitally signed.
+Signed release archives contain an Ed25519 signature file for the runtime
+artifact. The runtime manifest lists the checksum and the path to the
+signature. Relay checks the checksum and verifies the signature against a
+trusted public key before loading the plugin. Older releases and local test
+bundles may have checksums only.
 
 ## Local development
 
 Install Git, Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and the
 [GitHub CLI](https://cli.github.com/). Rust plugins also require the Rust
 version in their `release.toml` and `cargo-about`.
+The release signing tests use OpenSSL 3 or newer.
 
 From the repository root:
 

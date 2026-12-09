@@ -24,7 +24,11 @@ The tag must match a plugin name and the exact version in its manifest at that c
 
 ## Review and publish
 
-After all builds and tests pass, including tests of the installed bundle, CI creates a draft release with:
+After all platform builds and installed-bundle tests pass, CI signs the runtime
+files with Ed25519. It puts the detached signatures inside the archives and lists
+their paths in `relay-plugin.toml`. It then updates the archive checksums and
+checks each signature against the configured public key before creating a draft.
+The draft includes the following files and notes.
 
 - One installable archive per platform: `.tar.gz` for Linux/macOS or `.zip` for Windows.
 - A `.sha256` file with a checksum for each archive. Use it to check that the downloaded file has not changed.
@@ -45,20 +49,36 @@ Review the files and notes, then publish the draft yourself in GitHub. CI never 
 
 ## Install a bundle
 
-Check the archive’s checksum, then extract it to a folder you plan to keep. Add the plugin to Relay using the extracted runtime manifest:
+Get the [NVIDIA release signing public key](keys/release-signing.pub) from a
+Git revision you trust. A public key lets Relay check who signed the runtime
+file. Add it to your Relay `plugins.toml`, and replace the example key and
+plugin ID with the values for your release.
+
+```toml
+[plugins.policy.overrides."nvidia.response_cache"]
+attestation = "signature_required"
+trusted_public_keys = ["ed25519:<publisher-public-key-in-base64>"]
+```
+
+Check the archive's checksum and extract it to a folder you plan to keep.
+Verify the signature and add the plugin using the extracted manifest.
 
 ```sh
 nemo-relay plugins validate ./response-cache-plugin/relay-plugin.toml
 nemo-relay plugins add --user ./response-cache-plugin/relay-plugin.toml
 ```
 
-The plugin starts disabled. Set its options and Relay’s trust rules before you enable it. Bundles include SHA-256 hashes to detect changed files. They do not include signing keys or digital signatures.
-
-For a bundle you trust, set the plugin’s `attestation` policy to `"integrity_only"` to allow it to run. See the [Relay discoverable plugin guide](https://github.com/NVIDIA/NeMo-Relay/blob/main/docs/configure-plugins/discoverable-plugins.mdx). Switchyard also needs a deployment configuration file; see its linked upstream documentation. The NeMo Guardrails plugin needs the address of a running NeMo Guardrails service; see its README.
+The plugin starts disabled. Set its options before you enable it. Switchyard
+needs a deployment configuration. NeMo Guardrails needs the address of a running
+NeMo Guardrails service. For older unsigned releases, see the
+[Relay discoverable plugin guide](https://github.com/NVIDIA/NeMo-Relay/blob/main/docs/configure-plugins/discoverable-plugins.mdx).
 
 ## Failure and retry
 
-The workflow fails if a build or runtime test fails, a release file is missing, or release notes cannot be completed. A build failure does not create a draft. A failed upload may leave a partial draft. Fix the cause, then rerun the failed workflow to complete the draft.
+The workflow fails if a build or runtime test fails, a release file is missing,
+a signature cannot be created or verified, or release notes cannot be completed.
+A failed upload may leave a partial draft. Fix the cause, then rerun the failed
+workflow to complete the draft.
 
 Each draft has a marker with the plugin name, version, and tag commit. On a retry, CI only updates a draft with a matching marker. It then checks that all release files were uploaded.
 
@@ -74,3 +94,16 @@ Allow the actions listed in `.github/workflows/plugins.yml` and all five configu
 access to the pinned manylinux2014 and musllinux 1.2 images. The release job needs `contents: write` and `pull-requests: read`. This repository’s action policy allows the GitHub-owned actions used here.
 
 In branch protection settings, require **Plugin checks**. Maintainers manage these settings and publish releases. Running the local build and test commands does not create tags or releases.
+
+Set the Actions secret `RELAY_PLUGIN_SIGNING_PRIVATE_KEY` to the approved
+Ed25519 private key in unencrypted PEM format. It must match
+[`keys/release-signing.pub`](keys/release-signing.pub) at the release tag.
+The signing step uses OpenSSL on the Linux release runner. The private key is
+available only to that step. The draft step reads the checked-in public key
+to verify every bundle.
+
+To rotate the key, have operators add the new public key to their Relay trust
+settings alongside the old key. Then update the public key file through a
+reviewed change and update the Actions secret before building a new release.
+Keep the old public key in operator trust settings while they use bundles
+signed with it.

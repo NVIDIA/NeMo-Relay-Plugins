@@ -10,10 +10,10 @@ import re
 import subprocess
 from pathlib import Path
 
-from scripts.bundles import verify_assets
 from scripts.catalog import ROOT, affects, git
 from scripts.github import GitHub
 from scripts.host import resolve_tag
+from scripts.signing import verify_signed_assets
 
 MARKER = re.compile(r"<!-- relay-plugin-release: (.*?) -->")
 
@@ -132,10 +132,12 @@ def publish_draft(
     assets: Path,
     github: GitHub,
     root: Path = ROOT,
+    *,
+    public_key: str,
 ) -> dict:
     if tag != f"{manifest['name']}-{manifest['version']}":
         raise ValueError("invalid plugin release tag")
-    files = verify_assets(manifest, assets, head)
+    files = verify_signed_assets(manifest, assets, head, public_key)
     actual = resolve_tag(tag, github, repository)
     if actual != head:
         raise ValueError("remote tag moved from the built commit")

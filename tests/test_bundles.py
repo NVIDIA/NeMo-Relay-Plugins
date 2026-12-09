@@ -98,10 +98,23 @@ def assets_for(manifest, root, commit):
     from scripts.catalog import LINUX_IMAGES, PLATFORMS
 
     root.mkdir(exist_ok=True)
+    bundle = root.parent / f"{root.name}-fixture"
+    bundle.mkdir()
+    (bundle / "ATTRIBUTIONS.md").write_text("Third-party fixture license text\n")
+    artifact = bundle / "runtime"
+    artifact.write_bytes(b"runtime fixture")
+    native = manifest["type"] == "native"
+    runtime = {
+        "plugin": {"kind": "rust_dynamic" if native else "worker", "id": "test.plugin"},
+        "source": {"artifact": artifact.name},
+        "integrity": {"sha256": "sha256:" + sha256(artifact)},
+        "load": {"library": artifact.name} if native else {"entrypoint": artifact.name},
+    }
+    (bundle / manifest["artifacts"]["manifest"]).write_text(tomli_w.dumps(runtime))
     for platform in manifest["platforms"]:
         name = archive_name(manifest, platform)
         archive = root / name
-        archive.write_bytes(b"archive fixture")
+        create_archive(bundle, archive, manifest["name"])
         digest = sha256(archive)
         metadata = {
             "name": manifest["name"],
