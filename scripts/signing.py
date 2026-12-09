@@ -61,7 +61,7 @@ def sign_assets(
     """Repack verified CI assets in a separate directory and refresh their checksums."""
     if not private_key:
         raise ValueError("RELAY_PLUGIN_SIGNING_PRIVATE_KEY is required")
-    expected_key = ED25519_SPKI + decode_ed25519(public_key, 32, "RELAY_PLUGIN_SIGNING_PUBLIC_KEY")
+    expected_key = ED25519_SPKI + decode_ed25519(public_key, 32, "release public key")
     key = private_key.encode()
     derived = openssl("pkey", "-pubout", "-outform", "DER", data=key)
     if derived.returncode or derived.stdout != expected_key:
@@ -115,7 +115,7 @@ def sign_assets(
 def verify_signed_assets(release: dict, assets: Path, commit: str, public_key: str) -> list[Path]:
     """Require a valid signature from the configured release key for every runtime file."""
     files = verify_assets(release, assets, commit)
-    key = ED25519_SPKI + decode_ed25519(public_key, 32, "RELAY_PLUGIN_SIGNING_PUBLIC_KEY")
+    key = ED25519_SPKI + decode_ed25519(public_key, 32, "release public key")
     with tempfile.TemporaryDirectory(prefix="verify-release-") as temporary:
         work = Path(temporary)
         public = work / "public.der"

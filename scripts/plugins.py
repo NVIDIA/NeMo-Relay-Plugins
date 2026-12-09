@@ -34,6 +34,8 @@ from scripts.host import checkout, install_host, resolve_host, resolve_tag
 from scripts.releases import publish_draft, release_notes
 from scripts.signing import sign_assets
 
+RELEASE_PUBLIC_KEY = ROOT / "keys" / "release-signing.pub"
+
 
 def local_platform() -> str:
     system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[machine.system()]
@@ -390,7 +392,7 @@ def main():
                 args.output,
                 head,
                 os.environ.pop("RELAY_PLUGIN_SIGNING_PRIVATE_KEY", ""),
-                os.environ.get("RELAY_PLUGIN_SIGNING_PUBLIC_KEY", ""),
+                RELEASE_PUBLIC_KEY.read_text(encoding="ascii").strip(),
             )
         else:
             if args.assets is None:
@@ -404,7 +406,7 @@ def main():
                         args.repository,
                         args.assets,
                         github,
-                        public_key=os.environ.get("RELAY_PLUGIN_SIGNING_PUBLIC_KEY", ""),
+                        public_key=RELEASE_PUBLIC_KEY.read_text(encoding="ascii").strip(),
                     )
                 )
             )

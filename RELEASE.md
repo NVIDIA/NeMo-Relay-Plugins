@@ -49,10 +49,10 @@ Review the files and notes, then publish the draft yourself in GitHub. CI never 
 
 ## Install a bundle
 
-Get the publisher's Ed25519 public key through a trusted channel. A public key
-lets Relay check who signed the runtime file. Add it to your Relay
-`plugins.toml`, and replace the example key and plugin ID with the values for
-your release.
+Get the [NVIDIA release signing public key](keys/release-signing.pub) from a
+Git revision you trust. A public key lets Relay check who signed the runtime
+file. Add it to your Relay `plugins.toml`, and replace the example key and
+plugin ID with the values for your release.
 
 ```toml
 [plugins.policy.overrides."nvidia.response_cache"]
@@ -95,10 +95,15 @@ access to the pinned manylinux2014 and musllinux 1.2 images. The release job nee
 
 In branch protection settings, require **Plugin checks**. Maintainers manage these settings and publish releases. Running the local build and test commands does not create tags or releases.
 
-Set the Actions secret `RELAY_PLUGIN_SIGNING_PRIVATE_KEY` to the approved Ed25519
-private key in unencrypted PEM format. Set the Actions variable
-`RELAY_PLUGIN_SIGNING_PUBLIC_KEY` to `ed25519:` followed by the base64 encoding of
-the matching 32-byte public key. Share the public key with operators through a
-trusted channel. The signing step uses OpenSSL on the Linux release runner.
-The private key is available only to that step. The draft step uses the public
-key to verify every bundle.
+Set the Actions secret `RELAY_PLUGIN_SIGNING_PRIVATE_KEY` to the approved
+Ed25519 private key in unencrypted PEM format. It must match
+[`keys/release-signing.pub`](keys/release-signing.pub) at the release tag.
+The signing step uses OpenSSL on the Linux release runner. The private key is
+available only to that step. The draft step reads the checked-in public key
+to verify every bundle.
+
+To rotate the key, have operators add the new public key to their Relay trust
+settings alongside the old key. Then update the public key file through a
+reviewed change and update the Actions secret before building a new release.
+Keep the old public key in operator trust settings while they use bundles
+signed with it.
