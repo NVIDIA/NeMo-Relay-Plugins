@@ -82,7 +82,7 @@ Guardrails Python package versions. SDK package versions come from NeMo
 Guardrails' Cargo lockfile. A `[relay]` setting changes only the Relay host
 used for tests.
 
-Plugin release 0.1.1-rc.1 requires Relay 1.0.0-rc.1 or newer, below 2.0.0. The
+Plugin release 0.1.1-rc.2 requires Relay 1.0.0-rc.1 or newer, below 2.0.0. The
 plugin's runtime manifest sets this range. Its workspace pins the Relay SDK,
 host tests, and release test host to 1.0.0-rc.5. This registration builds the
 NeMo Guardrails `develop` branch at the exact commit saved in `source.sha`.
