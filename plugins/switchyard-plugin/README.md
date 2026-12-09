@@ -59,7 +59,7 @@ The release version here is separate from the Switchyard workspace version.
 SDK package versions come from Switchyard's Cargo lockfile. A `[relay]` setting
 changes only the Relay host used for tests.
 
-Plugin release `0.4.1-rc.1` requires Relay `>=1.0.0-rc.1, <2.0.0` and native
+Plugin release `0.4.1-rc.2` requires Relay `>=1.0.0-rc.1, <2.0.0` and native
 plugin API `v1.0`. Its workspace uses the published Relay `1.0.0-rc.1` SDK
 from crates.io. This registration tracks Switchyard's `release/0.4` branch,
 builds the exact commit saved in `source.sha`, and tests against Relay
