@@ -277,9 +277,17 @@ jobs:
           pattern: bundle-*
           merge-multiple: true
           path: ${{ runner.temp }}/release-assets
+      - name: Sign the tested plugin bundles
+        env:
+          RELAY_PLUGIN_SIGNING_PRIVATE_KEY: ${{ secrets.RELAY_PLUGIN_SIGNING_PRIVATE_KEY }}
+          RELAY_PLUGIN_SIGNING_PUBLIC_KEY: ${{ vars.RELAY_PLUGIN_SIGNING_PUBLIC_KEY }}
+        run: >-
+          uv run --locked --no-sync python -m scripts.plugins sign-release "$GITHUB_REF_NAME"
+          --assets "$RUNNER_TEMP/release-assets" --output "$RUNNER_TEMP/signed-release-assets"
       - name: Create or repair the plugin draft
         env:
           GH_TOKEN: ${{ github.token }}
+          RELAY_PLUGIN_SIGNING_PUBLIC_KEY: ${{ vars.RELAY_PLUGIN_SIGNING_PUBLIC_KEY }}
         run: >-
           uv run --locked python -m scripts.plugins release "$GITHUB_REF_NAME"
-          --assets "$RUNNER_TEMP/release-assets"
+          --assets "$RUNNER_TEMP/signed-release-assets"

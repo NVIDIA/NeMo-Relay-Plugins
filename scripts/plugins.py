@@ -32,6 +32,7 @@ from scripts.catalog import (
 from scripts.github import GitHub
 from scripts.host import checkout, install_host, resolve_host, resolve_tag
 from scripts.releases import publish_draft, release_notes
+from scripts.signing import sign_assets
 
 
 def local_platform() -> str:
@@ -305,6 +306,10 @@ def main():
             "--repository", default=os.environ.get("GITHUB_REPOSITORY", "NVIDIA/NeMo-Relay-Plugins")
         )
         release.add_argument("--assets", type=Path)
+    signing = sub.add_parser("sign-release")
+    signing.add_argument("tag")
+    signing.add_argument("--assets", type=Path, required=True)
+    signing.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     manifests = discover()
     github = GitHub()
@@ -378,12 +383,29 @@ def main():
                     list(github.pages(f"repos/{args.repository}/releases")),
                 )
             )
+        elif args.command == "sign-release":
+            sign_assets(
+                manifest,
+                args.assets,
+                args.output,
+                head,
+                os.environ.pop("RELAY_PLUGIN_SIGNING_PRIVATE_KEY", ""),
+                os.environ.get("RELAY_PLUGIN_SIGNING_PUBLIC_KEY", ""),
+            )
         else:
             if args.assets is None:
                 raise ValueError("--assets is required")
             print(
                 json.dumps(
-                    publish_draft(manifest, args.tag, head, args.repository, args.assets, github)
+                    publish_draft(
+                        manifest,
+                        args.tag,
+                        head,
+                        args.repository,
+                        args.assets,
+                        github,
+                        public_key=os.environ.get("RELAY_PLUGIN_SIGNING_PUBLIC_KEY", ""),
+                    )
                 )
             )
 
