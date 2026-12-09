@@ -2,13 +2,45 @@
 # SPDX-License-Identifier: Apache-2.0
 
 
+import base64
+import json
+import subprocess
+
 import pytest
 
+from scripts.bundles import archive_name, create_archive, extract_archive, sha256
 from scripts.catalog import discover
 from scripts.releases import predecessor, publish_draft, release_notes
+from scripts.signing import sign_assets
 from test_bundles import assets_for
 
 NAME = "response-cache-plugin"
+
+
+@pytest.fixture(scope="module")
+def signing_keys():
+    private = subprocess.check_output(["openssl", "genpkey", "-algorithm", "ED25519"])
+    public_der = subprocess.run(
+        ["openssl", "pkey", "-pubout", "-outform", "DER"],
+        input=private,
+        stdout=subprocess.PIPE,
+        check=True,
+    ).stdout
+    return private.decode(), "ed25519:" + base64.b64encode(public_der[-32:]).decode()
+
+
+@pytest.fixture
+def signed_assets(tmp_path, signing_keys):
+    private, public = signing_keys
+
+    def prepare(manifest, head):
+        unsigned = tmp_path / "unsigned"
+        output = tmp_path / "signed"
+        assets_for(manifest, unsigned, head)
+        sign_assets(manifest, unsigned, output, head, private, public)
+        return output, public
+
+    return prepare
 
 
 class FakeGitHub:
@@ -161,23 +193,22 @@ def test_notes_for_merge_strategies(repo, strategy):
 
 
 @pytest.mark.parametrize("version", [None, "2.3.4", "2.3.4-rc.5+build.6"])
-def test_create_and_retry_draft(repo, tmp_path, version):
+def test_create_and_retry_draft(repo, signed_assets, version):
     root, git, commit = repo
     manifest = discover(root)[NAME]
     if version is not None:
         manifest["version"] = version
     head = git("rev-parse", "HEAD")
-    assets = tmp_path / "assets"
-    assets_for(manifest, assets, head)
+    assets, public = signed_assets(manifest, head)
     api = FakeGitHub(head)
     tag = f"{manifest['name']}-{manifest['version']}"
-    publish_draft(manifest, tag, head, "a/b", assets, api, root)
+    publish_draft(manifest, tag, head, "a/b", assets, api, root, public_key=public)
     assert api.mutations[0][0] == "POST"
     assert api.mutations[0][1]["draft"] is True
     assert api.mutations[0][1]["tag_name"] == tag
     assert api.mutations[0][1]["prerelease"] is ("-" in manifest["version"].split("+")[0])
     assert len(api.uploads) == 21
-    publish_draft(manifest, tag, head, "a/b", assets, api, root)
+    publish_draft(manifest, tag, head, "a/b", assets, api, root, public_key=public)
     assert api.mutations[-1][0] == "PATCH"
 
 
@@ -189,38 +220,57 @@ def test_create_and_retry_draft(repo, tmp_path, version):
         {"draft": True, "body": '<!-- relay-plugin-release: {"commit":"different"} -->'},
     ],
 )
-def test_published_and_mismatched_releases_untouched(repo, tmp_path, existing):
+def test_published_and_mismatched_releases_untouched(repo, signed_assets, existing):
     root, git, commit = repo
     manifest = discover(root)[NAME]
     head = git("rev-parse", "HEAD")
-    assets = tmp_path / "assets"
-    assets_for(manifest, assets, head)
+    assets, public = signed_assets(manifest, head)
     api = FakeGitHub(
         head,
         releases=[{"id": 42, "tag_name": f"{manifest['name']}-{manifest['version']}", **existing}],
     )
     with pytest.raises(ValueError, match="refusing"):
         publish_draft(
-            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+            manifest,
+            f"{manifest['name']}-{manifest['version']}",
+            head,
+            "a/b",
+            assets,
+            api,
+            root,
+            public_key=public,
         )
     assert api.mutations == [] and api.uploads == []
 
 
-def test_missing_asset_and_moved_tag_cannot_create_draft(repo, tmp_path):
+def test_missing_asset_and_moved_tag_cannot_create_draft(repo, signed_assets):
     root, git, commit = repo
     manifest = discover(root)[NAME]
     head = git("rev-parse", "HEAD")
-    assets = tmp_path / "assets"
-    assets_for(manifest, assets, head)
+    assets, public = signed_assets(manifest, head)
     api = FakeGitHub("a" * 40)
     with pytest.raises(ValueError, match="moved"):
         publish_draft(
-            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+            manifest,
+            f"{manifest['name']}-{manifest['version']}",
+            head,
+            "a/b",
+            assets,
+            api,
+            root,
+            public_key=public,
         )
     next(assets.glob("*.json")).unlink()
     with pytest.raises(FileNotFoundError):
         publish_draft(
-            manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", assets, api, root
+            manifest,
+            f"{manifest['name']}-{manifest['version']}",
+            head,
+            "a/b",
+            assets,
+            api,
+            root,
+            public_key=public,
         )
     assert api.mutations == []
 
@@ -235,3 +285,55 @@ def test_incomplete_pr_file_list_fails(repo):
         release_notes(
             manifest, f"{manifest['name']}-{manifest['version']}", head, "a/b", api, [], root
         )
+
+
+@pytest.mark.parametrize("damage", ["unsigned", "signature"])
+def test_draft_rejects_unsigned_or_tampered_assets(
+    repo, tmp_path, signing_keys, signed_assets, damage
+):
+    root, git, _ = repo
+    manifest = discover(root)[NAME]
+    head = git("rev-parse", "HEAD")
+    _, public = signing_keys
+    if damage == "unsigned":
+        assets = tmp_path / "unsigned"
+        assets_for(manifest, assets, head)
+    else:
+        assets, _ = signed_assets(manifest, head)
+        name = archive_name(manifest, manifest["platforms"][0])
+        archive = assets / name
+        bundle = extract_archive(archive, tmp_path / "changed")
+        (bundle / "runtime.sig").write_text("ed25519:" + base64.b64encode(bytes(64)).decode())
+        create_archive(bundle, archive, bundle.name)
+        digest = sha256(archive)
+        metadata = assets / (name + ".json")
+        metadata.write_text(json.dumps({**json.loads(metadata.read_text()), "sha256": digest}))
+        (assets / (name + ".sha256")).write_text(f"{digest}  {name}\n")
+
+    api = FakeGitHub(head)
+    with pytest.raises(ValueError, match="release signature"):
+        publish_draft(
+            manifest,
+            f"{NAME}-{manifest['version']}",
+            head,
+            "a/b",
+            assets,
+            api,
+            root,
+            public_key=public,
+        )
+    assert api.mutations == [] and api.uploads == []
+
+
+def test_signing_requires_matching_key(repo, tmp_path, signing_keys):
+    root, git, _ = repo
+    private, _ = signing_keys
+    manifest = discover(root)[NAME]
+    head = git("rev-parse", "HEAD")
+    assets = tmp_path / "unsigned"
+    output = tmp_path / "signed"
+    assets_for(manifest, assets, head)
+    wrong_public = "ed25519:" + base64.b64encode(bytes(32)).decode()
+    with pytest.raises(ValueError, match="matching the configured public key"):
+        sign_assets(manifest, assets, output, head, private, wrong_public)
+    assert not output.exists()
