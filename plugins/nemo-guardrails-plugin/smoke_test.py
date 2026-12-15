@@ -65,7 +65,9 @@ def hook_output(result) -> dict:
 
 def smoke(bundle: Path, relay: Path):
     with json_http_fixture({}) as service:
-        with installed_relay_gateway(bundle, relay, {"endpoint": service.url}) as gateway:
+        with installed_relay_gateway(
+            bundle, relay, {"endpoint": service.url}, approve_artifact=True
+        ) as gateway:
             # Relay's own wording around the plugin's messages can change between
             # releases, so match only the plugin's text.
             denied = forward_tool_call(
