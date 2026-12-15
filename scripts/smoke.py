@@ -170,6 +170,7 @@ def installed_relay_gateway(
     *,
     gateway_args: tuple[str, ...] = (),
     runtime_manifest: str = "relay-plugin.toml",
+    approve_artifact: bool = False,
 ):
     """Install and activate a bundle, yielding its gateway for caller-owned tests.
 
@@ -177,28 +178,23 @@ def installed_relay_gateway(
     tests can run other Relay commands, such as hook clients, against it.
     Successful tests must also pass graceful shutdown, tamper rejection, and
     removal. On failure, retain gateway diagnostics and clean up child processes.
+    Set approve_artifact for hosts that require an explicit bundle hash approval.
+    Older hosts reject that policy field, so callers must opt in.
     """
     manifest_path = bundle / runtime_manifest
     manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
     plugin_id = manifest["plugin"]["id"]
     plugin_config = config
+    policy = {"attestation": "integrity_only", "startup": "required"}
+    if approve_artifact:
+        policy["artifact_sha256"] = manifest["integrity"]["sha256"]
     with tempfile.TemporaryDirectory(prefix="relay-install-") as temporary:
         state = Path(temporary)
         config = state / "config.toml"
         config.write_text("")
         plugins = state / "plugins.toml"
         plugins.write_text(
-            tomli_w.dumps(
-                {
-                    "plugins": {
-                        "policy": {
-                            "overrides": {
-                                plugin_id: {"attestation": "integrity_only", "startup": "required"}
-                            }
-                        }
-                    }
-                }
-            )
+            tomli_w.dumps({"plugins": {"policy": {"overrides": {plugin_id: policy}}}})
         )
         # Keep credentials, implicit plugin settings, and project import paths out of the test.
         env = {

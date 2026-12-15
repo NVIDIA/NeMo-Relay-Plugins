@@ -41,6 +41,6 @@ cwd = "source"
 bundle = "bundle"
 manifest = "relay-plugin.toml"
 
-# Test against the commit behind Relay 1.0.0-rc.1.
+# Test and smoke-test packaged bundles against the stable Relay 1.0.0 release.
 [relay]
-sha = "211de3ac25573d891466b61cedf25314ac5a7ccd"
+tag = "1.0.0"
