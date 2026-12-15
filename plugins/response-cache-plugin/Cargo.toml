@@ -16,10 +16,10 @@ name = "nemo_relay_response_cache_plugin"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# NeMo Relay 1.0 SDK and codec crates, pinned to the 1.0.0-rc.1 commit.
-nemo-relay-codecs = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
-nemo-relay-plugin = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
-nemo-relay-types = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
+# NeMo Relay 1.0 SDK and codec crates, pinned to the 1.0.0 release commit.
+nemo-relay-codecs = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
+nemo-relay-plugin = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
+nemo-relay-types = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
 
 futures = "0.3"
 redis = { version = "1.1", features = ["tokio-comp", "connection-manager"] }
@@ -42,10 +42,10 @@ libc = "0.2"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Authorization", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
-nemo-relay-adaptive = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
-nemo-relay-model-pricing = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
-nemo-relay-plugin-host = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd", features = ["__skip-implicit-config"] }
-nemo-relay-runtime = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "211de3ac25573d891466b61cedf25314ac5a7ccd" }
+nemo-relay-adaptive = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
+nemo-relay-model-pricing = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
+nemo-relay-plugin-host = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f", features = ["__skip-implicit-config"] }
+nemo-relay-runtime = { version = "=1.0.0", git = "https://github.com/NVIDIA/NeMo-Relay.git", rev = "ab39f46579b19233ebd53b7ccb77d14e3f27077f" }
 tempfile = "3"
 tokio = { version = "1.53.3", features = ["rt", "macros", "sync", "time", "test-util", "rt-multi-thread"] }
 toml = "0.9"
