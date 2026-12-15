@@ -193,7 +193,11 @@ def installed_relay_gateway(
                     "plugins": {
                         "policy": {
                             "overrides": {
-                                plugin_id: {"attestation": "integrity_only", "startup": "required"}
+                                plugin_id: {
+                                    "attestation": "integrity_only",
+                                    "artifact_sha256": manifest["integrity"]["sha256"],
+                                    "startup": "required",
+                                }
                             }
                         }
                     }
