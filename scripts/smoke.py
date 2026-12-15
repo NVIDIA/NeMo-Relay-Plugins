@@ -154,10 +154,16 @@ def installed_gateway(
     *,
     gateway_args: tuple[str, ...] = (),
     runtime_manifest: str = "relay-plugin.toml",
+    approve_artifact: bool = False,
 ):
     """Install and activate a bundle, yielding its gateway URL for caller-owned tests."""
     with installed_relay_gateway(
-        bundle, relay, config, gateway_args=gateway_args, runtime_manifest=runtime_manifest
+        bundle,
+        relay,
+        config,
+        gateway_args=gateway_args,
+        runtime_manifest=runtime_manifest,
+        approve_artifact=approve_artifact,
     ) as gateway:
         yield gateway.url
 

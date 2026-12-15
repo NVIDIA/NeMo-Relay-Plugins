@@ -16,6 +16,7 @@ import pytest
 
 from scripts.smoke import (
     RelayCli,
+    installed_gateway,
     installed_relay_gateway,
     json_http_fixture,
     post_json,
@@ -25,7 +26,10 @@ from scripts.smoke import (
 
 
 @pytest.mark.parametrize("approve_artifact", [False, True])
-def test_installed_gateway_artifact_approval_is_opt_in(tmp_path, monkeypatch, approve_artifact):
+@pytest.mark.parametrize("gateway_factory", [installed_gateway, installed_relay_gateway])
+def test_installed_gateway_artifact_approval_is_opt_in(
+    tmp_path, monkeypatch, approve_artifact, gateway_factory
+):
     digest = "sha256:" + "a" * 64
     (tmp_path / "relay-plugin.toml").write_text(
         f'[plugin]\nid = "fixture.plugin"\n[integrity]\nsha256 = "{digest}"\n'
@@ -49,9 +53,7 @@ def test_installed_gateway_artifact_approval_is_opt_in(tmp_path, monkeypatch, ap
 
     monkeypatch.setattr(RelayCli, "run", validate)
     with pytest.raises(ValidationReached):
-        with installed_relay_gateway(
-            tmp_path, tmp_path / "relay", {}, approve_artifact=approve_artifact
-        ):
+        with gateway_factory(tmp_path, tmp_path / "relay", {}, approve_artifact=approve_artifact):
             pytest.fail("gateway started before validation")
 
 

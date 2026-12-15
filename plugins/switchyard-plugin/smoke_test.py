@@ -44,7 +44,11 @@ def smoke(bundle: Path, relay: Path):
             }
         }
         with installed_gateway(
-            bundle, relay, config, gateway_args=("--openai-base-url", upstream)
+            bundle,
+            relay,
+            config,
+            gateway_args=("--openai-base-url", upstream),
+            approve_artifact=True,
         ) as gateway:
             body = post_json(
                 gateway + "/v1/chat/completions",
