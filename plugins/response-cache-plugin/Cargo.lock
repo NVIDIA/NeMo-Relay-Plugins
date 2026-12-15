@@ -1703,7 +1703,7 @@ dependencies = [
 
 [[package]]
 name = "nemo-relay-response-cache-plugin"
-version = "1.0.0-rc.4"
+version = "1.0.0"
 dependencies = [
  "futures",
  "libc",
