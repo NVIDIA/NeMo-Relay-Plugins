@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 This plugin checks tool calls before they run. A tool call is an AI agent's
 request to use a tool, such as running a shell command. Before each tool call
 that Relay manages, the plugin sends the tool's name and arguments to a
-[NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails/tree/1ba083877108baaee65e062e66e144b578032a4b/crates/nemo-guardrails-relay-plugin)
+[NeMo Guardrails](https://github.com/NVIDIA-NeMo/Guardrails/tree/6817d5319ff8011c437faa33176ee99c7b962513/crates/nemo-guardrails-relay-plugin)
 service. Relay loads the Rust shared library directly into its own process.
 
 The plugin has no rules of its own. The NeMo Guardrails service holds the
@@ -37,7 +37,7 @@ nemo-relay plugins enable nvidia.nemo_guardrails
 
 The configuration requires one field, `endpoint`, which is the service's base
 URL, such as `http://127.0.0.1:8100`. See the
-[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Guardrails/tree/1ba083877108baaee65e062e66e144b578032a4b/crates/nemo-guardrails-relay-plugin#configuration)
+[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Guardrails/tree/6817d5319ff8011c437faa33176ee99c7b962513/crates/nemo-guardrails-relay-plugin#configuration)
 for the optional fields. The plugin also uses Relay's executor settings. By
 default it starts a shared runtime with two worker threads; if you set
 `executor.worker_threads`, it must be a positive integer.
@@ -84,7 +84,7 @@ used for tests.
 
 Plugin release 0.1.1-rc.2 requires Relay 1.0.0-rc.1 or newer, below 2.0.0. The
 plugin's runtime manifest sets this range. Its workspace pins the Relay SDK,
-host tests, and release test host to 1.0.0-rc.5. This registration builds the
+host tests, and release test host to 1.0.0. This registration builds the
 NeMo Guardrails `develop` branch at the exact commit saved in `source.sha`.
 
 The new native plugin interface uses the checked `v1.0` contract. Rebuild and
