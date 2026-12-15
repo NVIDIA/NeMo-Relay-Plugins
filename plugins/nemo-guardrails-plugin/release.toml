@@ -11,21 +11,21 @@ description = "NVIDIA NeMo Guardrails tool-call checks for NeMo Relay"
 license = "Apache-2.0"
 authors = ["NVIDIA Corporation"]
 repository = "https://github.com/NVIDIA-NeMo/Guardrails"
-documentation = "https://github.com/NVIDIA-NeMo/Guardrails/tree/1ba083877108baaee65e062e66e144b578032a4b/crates/nemo-guardrails-relay-plugin"
+documentation = "https://github.com/NVIDIA-NeMo/Guardrails/tree/6817d5319ff8011c437faa33176ee99c7b962513/crates/nemo-guardrails-relay-plugin"
 
 [source]
 location = "remote"
 path = "crates/nemo-guardrails-relay-plugin"
 repository = "https://github.com/NVIDIA-NeMo/Guardrails"
 ref = "refs/heads/develop"
-sha = "1ba083877108baaee65e062e66e144b578032a4b"
+sha = "6817d5319ff8011c437faa33176ee99c7b962513"
 
 [toolchains]
 python = "3.11"
 rust = "1.96.1"
 
 [relay]
-tag = "1.0.0-rc.5"
+tag = "1.0.0"
 
 [commands.build]
 argv = ["${PYTHON}", "${PLUGIN_DIR}/tasks.py", "build"]
