@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 from pathlib import Path
 from unittest.mock import Mock, call
 
@@ -15,11 +16,45 @@ import pytest
 
 from scripts.smoke import (
     RelayCli,
+    installed_gateway,
+    installed_relay_gateway,
     json_http_fixture,
     post_json,
     registered_manifest,
     wait_until_serving,
 )
+
+
+@pytest.mark.parametrize("approve_artifact", [False, True])
+@pytest.mark.parametrize("gateway_factory", [installed_gateway, installed_relay_gateway])
+def test_installed_gateway_artifact_approval_is_opt_in(
+    tmp_path, monkeypatch, approve_artifact, gateway_factory
+):
+    digest = "sha256:" + "a" * 64
+    (tmp_path / "relay-plugin.toml").write_text(
+        f'[plugin]\nid = "fixture.plugin"\n[integrity]\nsha256 = "{digest}"\n'
+    )
+
+    class ValidationReached(Exception):
+        pass
+
+    def validate(cli, *args):
+        assert args[0:2] == ("plugins", "validate")
+        config_path = Path(cli.command[cli.command.index("--plugin-config-path") + 1])
+        document = tomllib.loads(config_path.read_text())
+        policy = document["plugins"]["policy"]["overrides"]["fixture.plugin"]
+        assert policy["attestation"] == "integrity_only"
+        assert policy["startup"] == "required"
+        if approve_artifact:
+            assert policy["artifact_sha256"] == digest
+        else:
+            assert set(policy) == {"attestation", "startup"}
+        raise ValidationReached
+
+    monkeypatch.setattr(RelayCli, "run", validate)
+    with pytest.raises(ValidationReached):
+        with gateway_factory(tmp_path, tmp_path / "relay", {}, approve_artifact=approve_artifact):
+            pytest.fail("gateway started before validation")
 
 
 def test_http_fixture_accepts_unrelated_request_and_response_shapes():
