@@ -3,7 +3,7 @@
 
 schema_version = 1
 name = "switchyard-plugin"
-version = "0.4.1"
+version = "0.5.0"
 type = "native"
 
 [metadata]
@@ -11,14 +11,14 @@ description = "Switchyard routing plugin for NeMo Relay"
 license = "Apache-2.0"
 authors = ["NVIDIA Corporation"]
 repository = "https://github.com/NVIDIA-NeMo/Switchyard"
-documentation = "https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.4/crates/switchyard-nemo-relay-plugin"
+documentation = "https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.5/crates/switchyard-nemo-relay-plugin"
 
 [source]
 location = "remote"
 path = "crates/switchyard-nemo-relay-plugin"
 repository = "https://github.com/NVIDIA-NeMo/Switchyard"
-ref = "release/0.4"
-sha = "93e55b5dcb12d13484dd0cc0507d49409a3a09e1"
+ref = "release/0.5"
+sha = "24919d928c718f3e9812586c992373b48dedbaab"
 
 [toolchains]
 python = "3.11"

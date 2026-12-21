@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 ## Summary
 
 This plugin sends supported model requests through routes in a
-[Switchyard](https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.4/crates/switchyard-nemo-relay-plugin)
+[Switchyard](https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.5/crates/switchyard-nemo-relay-plugin)
 deployment. It uses Switchyard's targets, client pools, routing algorithms,
 retry policies, and route validation. Relay loads the Rust shared library
 directly into its own process.
@@ -24,7 +24,7 @@ nemo-relay plugins enable nvidia.switchyard
 ```
 
 Relay cannot enable this plugin without a valid deployment. See the
-[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.4/crates/switchyard-nemo-relay-plugin#configure-relay)
+[upstream plugin documentation](https://github.com/NVIDIA-NeMo/Switchyard/tree/release/0.5/crates/switchyard-nemo-relay-plugin#configure-relay)
 for configuration fields and examples.
 
 **Distributed artifacts.** A release provides one `.tar.gz` archive for each
@@ -59,11 +59,10 @@ The release version here is separate from the Switchyard workspace version.
 SDK package versions come from Switchyard's Cargo lockfile. A `[relay]` setting
 changes only the Relay host used for tests.
 
-Plugin release `0.4.1` requires Relay `>=1.0.0, <2.0.0` and native
-plugin API `v1.0`. Its workspace uses the published Relay `1.0.0` SDK
-from crates.io. This registration tracks Switchyard's `release/0.4` branch,
-builds the exact commit saved in `source.sha`, and tests against Relay
-`1.0.0`. Rebuild older plugin libraries before loading them into Relay 1.0.
+Plugin release `0.5.0` builds the exact Switchyard `release/0.5` commit saved
+in `source.sha`. That source requires Relay `>=1.0.0, <2.0.0` and native
+plugin API `v1.0`. Its Cargo lockfile uses the published Relay `1.0.0` SDK.
+This registration tests against Relay `1.0.0`, the minimum supported host.
 
 For routed failures, the plugin preserves known provider HTTP error statuses
 using Relay's HTTP-error API. Once Relay has sent response headers, a later
