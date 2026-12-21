@@ -68,7 +68,7 @@ def test_invalid_manifests(catalog, mutate):
 
 def test_remote_selector_has_committed_sha(catalog):
     m = discover(catalog)["switchyard-plugin"]
-    assert m["source"]["ref"] == "release/0.4"
+    assert m["source"]["ref"] == "release/0.5"
     assert len(m["source"]["sha"]) == 40
 
 
